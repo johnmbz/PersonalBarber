@@ -43,10 +43,11 @@ type Payload struct {
 
 // Product — ID es int64 igual que en get_catalog
 type Product struct {
-	ID    int64       `bson:"id"`
-	Name  string      `bson:"name"`
-	Price interface{} `bson:"price"`
-	Stock int         `bson:"stock"`
+	ID       int64       `bson:"id"`
+	Name     string      `bson:"name"`
+	Price    interface{} `bson:"price"`
+	Stock    int         `bson:"stock"`
+	IsActive *bool       `bson:"is_active,omitempty"`
 }
 
 type Order struct {
@@ -123,22 +124,98 @@ func formatNumberIntl(num float64) string {
 
 func getClientIP(req events.APIGatewayProxyRequest) string {
 	for k, v := range req.Headers {
-		lower := strings.ToLower(k)
-		if lower == "x-nf-client-connection-ip" && v != "" {
-			return v
+		if strings.EqualFold(k, "x-nf-client-connection-ip") && strings.TrimSpace(v) != "" {
+			return strings.TrimSpace(v)
 		}
+	}
+	if strings.TrimSpace(req.RequestContext.Identity.SourceIP) != "" {
+		return strings.TrimSpace(req.RequestContext.Identity.SourceIP)
 	}
 	for k, v := range req.Headers {
-		lower := strings.ToLower(k)
-		if lower == "x-forwarded-for" && v != "" {
+		if strings.EqualFold(k, "x-forwarded-for") && strings.TrimSpace(v) != "" {
 			parts := strings.Split(v, ",")
-			return strings.TrimSpace(parts[0])
+			return strings.TrimSpace(parts[len(parts)-1])
 		}
 	}
-	if req.RequestContext.Identity.SourceIP != "" {
-		return req.RequestContext.Identity.SourceIP
-	}
 	return "desconocida"
+}
+
+// validateOrderPayload valida límites de longitud e integridad básica del payload
+func validateOrderPayload(body Payload) error {
+	if len(body.Items) == 0 {
+		return fmt.Errorf("El carrito está vacío.")
+	}
+	if len(body.Items) > 50 {
+		return fmt.Errorf("El pedido excede el límite máximo de ítems permitidos.")
+	}
+	if len(body.Customer.FirstName) > 100 || len(body.Customer.LastName) > 100 ||
+		len(body.Customer.Email) > 150 || len(body.Customer.Phone) > 30 ||
+		len(body.Customer.City) > 100 || len(body.Customer.Address) > 250 ||
+		len(body.PaymentMethod) > 50 || len(body.ShippingMethod) > 50 {
+		return fmt.Errorf("Uno o más campos exceden la longitud máxima permitida.")
+	}
+	return nil
+}
+
+// aggregateAndValidateItems unifica ítems duplicados, valida stock disponible y calcula el subtotal oficial
+func aggregateAndValidateItems(reqItems []PayloadItem, foundProducts []Product) ([]bson.M, float64, error) {
+	var orderedIDs []int64
+	qtyByID := make(map[int64]int)
+
+	for _, item := range reqItems {
+		if item.ID <= 0 || item.Qty <= 0 {
+			continue
+		}
+		if item.Qty > 1000 {
+			return nil, 0, fmt.Errorf("Cantidad inválida solicitada.")
+		}
+		if _, exists := qtyByID[item.ID]; !exists {
+			orderedIDs = append(orderedIDs, item.ID)
+		}
+		qtyByID[item.ID] += item.Qty
+	}
+
+	var total float64
+	var finalItems []bson.M
+
+	for _, id := range orderedIDs {
+		qty := qtyByID[id]
+		var matched *Product
+		for i := range foundProducts {
+			if foundProducts[i].ID == id {
+				matched = &foundProducts[i]
+				break
+			}
+		}
+		if matched == nil {
+			continue
+		}
+		if matched.IsActive != nil && !*matched.IsActive {
+			return nil, 0, fmt.Errorf("El producto %q no se encuentra disponible.", matched.Name)
+		}
+		if matched.Stock <= 0 || qty > matched.Stock {
+			return nil, 0, fmt.Errorf("Stock insuficiente para %q (disponibles: %d).", matched.Name, matched.Stock)
+		}
+		price := parsePrice(matched.Price)
+		if price <= 0 {
+			continue
+		}
+		lineTotal := price * float64(qty)
+		total += lineTotal
+
+		finalItems = append(finalItems, bson.M{
+			"id":       matched.ID,
+			"name":     matched.Name,
+			"qty":      qty,
+			"price":    price,
+			"subtotal": lineTotal,
+		})
+	}
+
+	if total == 0 || len(finalItems) == 0 {
+		return nil, 0, fmt.Errorf("Productos inválidos o agotados")
+	}
+	return finalItems, total, nil
 }
 
 // calculateShippingCost determina el costo de envío SIEMPRE en el servidor.
@@ -185,8 +262,9 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 		return events.APIGatewayProxyResponse{StatusCode: 400, Headers: corsHeaders(), Body: `{"error": "JSON Inválido"}`}, nil
 	}
 
-	if len(body.Items) == 0 {
-		return events.APIGatewayProxyResponse{StatusCode: 400, Headers: corsHeaders(), Body: `{"error": "El carrito está vacío."}`}, nil
+	if err := validateOrderPayload(body); err != nil {
+		resErr, _ := json.Marshal(map[string]string{"error": err.Error()})
+		return events.APIGatewayProxyResponse{StatusCode: 400, Headers: corsHeaders(), Body: string(resErr)}, nil
 	}
 
 	// 2. Conectar a MongoDB
@@ -197,7 +275,8 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 
 	client, err := mongo.Connect(options.Client().ApplyURI(uri))
 	if err != nil {
-		return events.APIGatewayProxyResponse{StatusCode: 500, Headers: corsHeaders(), Body: fmt.Sprintf(`{"error": "%v"}`, err)}, nil
+		fmt.Printf("[CREATE_ORDER ERROR] MongoDB connect: %v\n", err)
+		return events.APIGatewayProxyResponse{StatusCode: 500, Headers: corsHeaders(), Body: `{"error": "Error interno de conexión"}`}, nil
 	}
 	defer client.Disconnect(ctx)
 
@@ -220,49 +299,22 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	filter := bson.M{"id": bson.M{"$in": ids}}
 	cursor, err := productsColl.Find(ctx, filter)
 	if err != nil {
+		fmt.Printf("[CREATE_ORDER ERROR] Find products: %v\n", err)
 		return events.APIGatewayProxyResponse{StatusCode: 500, Headers: corsHeaders(), Body: `{"error": "Fallo al consultar BBDD"}`}, nil
 	}
 	defer cursor.Close(ctx)
 
 	var foundProducts []Product
 	if err := cursor.All(ctx, &foundProducts); err != nil {
+		fmt.Printf("[CREATE_ORDER ERROR] Decode products: %v\n", err)
 		return events.APIGatewayProxyResponse{StatusCode: 500, Headers: corsHeaders(), Body: `{"error": "Error leyendo productos"}`}, nil
 	}
 
-	// 4. Crear el cálculo cruzado
-	var total float64 = 0
-	var finalItems []bson.M
-
-	for _, payloadItem := range body.Items {
-		var matched *Product
-		for i := range foundProducts {
-			if foundProducts[i].ID == payloadItem.ID {
-				matched = &foundProducts[i]
-				break
-			}
-		}
-
-		if matched != nil && payloadItem.Qty > 0 {
-			price := parsePrice(matched.Price)
-			if price <= 0 {
-				continue // Ignorar productos con precio 0 o inválido
-			}
-			lineTotal := price * float64(payloadItem.Qty)
-			total += lineTotal
-
-			finalItems = append(finalItems, bson.M{
-				"id":       matched.ID,
-				"name":     matched.Name,
-				"qty":      payloadItem.Qty,
-				"price":    price,
-				"subtotal": lineTotal,
-			})
-		}
-	}
-
-	// Si el total es 0, hubo intento de hackear con IDs falsos
-	if total == 0 {
-		return events.APIGatewayProxyResponse{StatusCode: 400, Headers: corsHeaders(), Body: `{"error": "Productos inválidos o agotados"}`}, nil
+	// 4. Crear el cálculo cruzado y validar stock disponible
+	finalItems, total, err := aggregateAndValidateItems(body.Items, foundProducts)
+	if err != nil {
+		resErr, _ := json.Marshal(map[string]string{"error": err.Error()})
+		return events.APIGatewayProxyResponse{StatusCode: 400, Headers: corsHeaders(), Body: string(resErr)}, nil
 	}
 
 	// 4.1 Calcular costo de envío SIEMPRE en el servidor — NUNCA confiar en el frontend

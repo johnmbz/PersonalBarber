@@ -7,7 +7,7 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
 
   devServer: {
-    host: '0.0.0.0'
+    host: 'localhost'
   },
 
   // SSR habilitado para SEO óptimo
@@ -22,6 +22,12 @@ export default defineNuxtConfig({
   postcss: {
     plugins: {
       '@tailwindcss/postcss': {},
+    },
+  },
+
+  vite: {
+    ssr: {
+      noExternal: ['tailwindcss'],
     },
   },
 

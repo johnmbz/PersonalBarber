@@ -112,7 +112,7 @@ func VerifyTokenWithRateLimit(ctx context.Context, request events.APIGatewayProx
 	}
 
 	// Fallo. Incrementar contador en Base de Datos.
-	opts := options.Update().SetUpsert(true)
+	opts := options.UpdateOne().SetUpsert(true)
 	update := bson.M{
 		"$inc":         bson.M{"attempts": 1},
 		"$setOnInsert": bson.M{"firstFailAt": time.Now()},

@@ -36,7 +36,8 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	}
 	client, err := mongo.Connect(options.Client().ApplyURI(uri))
 	if err != nil {
-		return events.APIGatewayProxyResponse{StatusCode: 500, Body: fmt.Sprintf(`{"error": "%v"}`, err)}, nil
+		fmt.Printf("[MANAGE_CATEGORIES ERROR] MongoDB connect: %v\n", err)
+		return events.APIGatewayProxyResponse{StatusCode: 500, Body: `{"error": "Database connection error"}`}, nil
 	}
 	defer client.Disconnect(ctx)
 
@@ -60,11 +61,12 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 
 		filter := bson.M{"id": cat.ID}
 		update := bson.M{"$set": cat}
-		opts := options.Update().SetUpsert(true)
+		opts := options.UpdateOne().SetUpsert(true)
 
 		_, err := collection.UpdateOne(ctx, filter, update, opts)
 		if err != nil {
-			return events.APIGatewayProxyResponse{StatusCode: 500, Body: fmt.Sprintf(`{"error": "%v"}`, err)}, nil
+			fmt.Printf("[MANAGE_CATEGORIES ERROR] UpdateOne: %v\n", err)
+			return events.APIGatewayProxyResponse{StatusCode: 500, Body: `{"error": "Save failed"}`}, nil
 		}
 
 		return events.APIGatewayProxyResponse{StatusCode: 200, Body: `{"ok": true, "message": "Category saved"}`}, nil
@@ -77,7 +79,8 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 
 		_, err := collection.DeleteOne(ctx, bson.M{"id": id})
 		if err != nil {
-			return events.APIGatewayProxyResponse{StatusCode: 500, Body: fmt.Sprintf(`{"error": "%v"}`, err)}, nil
+			fmt.Printf("[MANAGE_CATEGORIES ERROR] DeleteOne: %v\n", err)
+			return events.APIGatewayProxyResponse{StatusCode: 500, Body: `{"error": "Delete failed"}`}, nil
 		}
 
 		return events.APIGatewayProxyResponse{StatusCode: 200, Body: `{"ok": true, "message": "Category deleted"}`}, nil

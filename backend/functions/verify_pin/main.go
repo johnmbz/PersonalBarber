@@ -35,10 +35,11 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 
 	client, err := mongo.Connect(options.Client().ApplyURI(uri))
 	if err != nil {
+		fmt.Printf("[VERIFY_PIN ERROR] MongoDB connect: %v\n", err)
 		return events.APIGatewayProxyResponse{
 			StatusCode: 500,
 			Headers:    headers,
-			Body:       fmt.Sprintf(`{"ok": false, "error": "%v"}`, err),
+			Body:       `{"ok": false, "error": "Database connection error"}`,
 		}, nil
 	}
 	defer client.Disconnect(ctx)

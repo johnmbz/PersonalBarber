@@ -5,9 +5,9 @@
   functions = "backend/functions"
 
 [build.environment]
-  GO_VERSION = "1.21"
-  NODE_VERSION = "20"
-  AWS_LAMBDA_JS_RUNTIME = "nodejs20.x"
+  GO_VERSION = "1.25"
+  NODE_VERSION = "22"
+  AWS_LAMBDA_JS_RUNTIME = "nodejs22.x"
 
 [[headers]]
   for = "/*"

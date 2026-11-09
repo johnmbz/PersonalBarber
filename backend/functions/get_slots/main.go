@@ -38,9 +38,10 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 
 	client, err := mongo.Connect(options.Client().ApplyURI(uri))
 	if err != nil {
+		fmt.Printf("[GET_SLOTS ERROR] MongoDB connect: %v\n", err)
 		return events.APIGatewayProxyResponse{
 			StatusCode: http.StatusInternalServerError,
-			Body:       fmt.Sprintf(`{"error": "Failed to connect: %v"}`, err),
+			Body:       `{"error": "Failed to connect to database"}`,
 		}, nil
 	}
 	defer client.Disconnect(ctx)
@@ -49,18 +50,20 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 
 	cursor, err := collection.Find(ctx, bson.M{"fechaRaw": fecha}, options.Find().SetProjection(bson.M{"horaRaw": 1, "_id": 0}))
 	if err != nil {
+		fmt.Printf("[GET_SLOTS ERROR] Query: %v\n", err)
 		return events.APIGatewayProxyResponse{
 			StatusCode: http.StatusInternalServerError,
-			Body:       fmt.Sprintf(`{"error": "Query failed: %v"}`, err),
+			Body:       `{"error": "Query failed"}`,
 		}, nil
 	}
 	defer cursor.Close(ctx)
 
 	var slots []SlotInfo
 	if err = cursor.All(ctx, &slots); err != nil {
+		fmt.Printf("[GET_SLOTS ERROR] Decode: %v\n", err)
 		return events.APIGatewayProxyResponse{
 			StatusCode: http.StatusInternalServerError,
-			Body:       fmt.Sprintf(`{"error": "Decode failed: %v"}`, err),
+			Body:       `{"error": "Decode failed"}`,
 		}, nil
 	}
 

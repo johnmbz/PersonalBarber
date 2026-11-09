@@ -93,9 +93,10 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	// Single connection shared between both queries
 	client, err := mongo.Connect(options.Client().ApplyURI(uri))
 	if err != nil {
+		fmt.Printf("[GET_CATALOG ERROR] MongoDB connect: %v\n", err)
 		return events.APIGatewayProxyResponse{
 			StatusCode: 500,
-			Body:       fmt.Sprintf(`{"error": "Failed to connect: %v"}`, err),
+			Body:       `{"error": "Failed to connect to database"}`,
 		}, nil
 	}
 	defer client.Disconnect(ctx)
@@ -126,15 +127,17 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	wg.Wait()
 
 	if prodErr != nil {
+		fmt.Printf("[GET_CATALOG ERROR] Products query: %v\n", prodErr)
 		return events.APIGatewayProxyResponse{
 			StatusCode: 500,
-			Body:       fmt.Sprintf(`{"error": "Products query failed: %v"}`, prodErr),
+			Body:       `{"error": "Products query failed"}`,
 		}, nil
 	}
 	if catErr != nil {
+		fmt.Printf("[GET_CATALOG ERROR] Categories query: %v\n", catErr)
 		return events.APIGatewayProxyResponse{
 			StatusCode: 500,
-			Body:       fmt.Sprintf(`{"error": "Categories query failed: %v"}`, catErr),
+			Body:       `{"error": "Categories query failed"}`,
 		}, nil
 	}
 

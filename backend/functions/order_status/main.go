@@ -157,10 +157,11 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 				Body:       string(body),
 			}, nil
 		}
+		fmt.Printf("[ORDER_STATUS ERROR] FindOne: %v\n", err)
 		return events.APIGatewayProxyResponse{
 			StatusCode: 500,
 			Headers:    corsHeaders(),
-			Body:       fmt.Sprintf(`{"ok": false, "error": "%v"}`, err),
+			Body:       `{"ok": false, "error": "db_query_error"}`,
 		}, nil
 	}
 

@@ -42,7 +42,8 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	}
 	client, err := mongo.Connect(options.Client().ApplyURI(uri))
 	if err != nil {
-		return events.APIGatewayProxyResponse{StatusCode: 500, Body: fmt.Sprintf(`{"error": "%v"}`, err)}, nil
+		fmt.Printf("[MANAGE_PRODUCTS ERROR] MongoDB connect: %v\n", err)
+		return events.APIGatewayProxyResponse{StatusCode: 500, Body: `{"error": "Database connection error"}`}, nil
 	}
 	defer client.Disconnect(ctx)
 
@@ -65,13 +66,14 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 		}
 
 		// Si es nuevo (ID auto-increment o similar, por ahora usamos el ID enviado)
-		opts := options.Update().SetUpsert(true)
+		opts := options.UpdateOne().SetUpsert(true)
 		filter := bson.M{"id": p.ID}
 		update := bson.M{"$set": p}
 
 		_, err := collection.UpdateOne(ctx, filter, update, opts)
 		if err != nil {
-			return events.APIGatewayProxyResponse{StatusCode: 500, Body: fmt.Sprintf(`{"error": "Update failed: %v"}`, err)}, nil
+			fmt.Printf("[MANAGE_PRODUCTS ERROR] UpdateOne: %v\n", err)
+			return events.APIGatewayProxyResponse{StatusCode: 500, Body: `{"error": "Update failed"}`}, nil
 		}
 		return events.APIGatewayProxyResponse{
 			StatusCode: 200,
@@ -85,7 +87,8 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 
 		_, err := collection.DeleteOne(ctx, bson.M{"id": id})
 		if err != nil {
-			return events.APIGatewayProxyResponse{StatusCode: 500, Body: fmt.Sprintf(`{"error": "Delete failed: %v"}`, err)}, nil
+			fmt.Printf("[MANAGE_PRODUCTS ERROR] DeleteOne: %v\n", err)
+			return events.APIGatewayProxyResponse{StatusCode: 500, Body: `{"error": "Delete failed"}`}, nil
 		}
 		return events.APIGatewayProxyResponse{
 			StatusCode: 200,

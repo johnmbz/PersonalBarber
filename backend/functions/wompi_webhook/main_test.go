@@ -201,3 +201,46 @@ func TestBuildCustomerOrderEmailHTML_XSSPrevention(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateTransactionAmount(t *testing.T) {
+	order := StoredOrder{
+		ID:    "ORD-50001",
+		Total: 70000,
+	}
+
+	tests := []struct {
+		name     string
+		tx       WompiTransaction
+		expected bool
+	}{
+		{
+			name:     "Monto y moneda exactos",
+			tx:       WompiTransaction{AmountInCents: 7000000, Currency: "COP"},
+			expected: true,
+		},
+		{
+			name:     "Moneda en minúsculas con espacios",
+			tx:       WompiTransaction{AmountInCents: 7000000, Currency: " cop "},
+			expected: true,
+		},
+		{
+			name:     "Monto menor al total de la orden (intento de fraude)",
+			tx:       WompiTransaction{AmountInCents: 10000, Currency: "COP"},
+			expected: false,
+		},
+		{
+			name:     "Moneda distinta a COP",
+			tx:       WompiTransaction{AmountInCents: 7000000, Currency: "USD"},
+			expected: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := validateTransactionAmount(order, tt.tx); got != tt.expected {
+				t.Errorf("validateTransactionAmount() = %v, want %v", got, tt.expected)
+			}
+		})
+	}
+}
+

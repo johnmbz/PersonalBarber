@@ -38,9 +38,10 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 
 	client, err := mongo.Connect(options.Client().ApplyURI(uri))
 	if err != nil {
+		fmt.Printf("[LIST_RESERVATIONS ERROR] MongoDB connect: %v\n", err)
 		return events.APIGatewayProxyResponse{
 			StatusCode: http.StatusInternalServerError,
-			Body:       fmt.Sprintf(`{"error": "Failed to connect to DB: %v"}`, err),
+			Body:       `{"error": "Failed to connect to DB"}`,
 		}, nil
 	}
 	defer client.Disconnect(ctx)
@@ -59,18 +60,20 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	// Consultar todas las reservas (podríamos filtrar por fecha futura en el futuro)
 	cursor, err := collection.Find(ctx, bson.M{})
 	if err != nil {
+		fmt.Printf("[LIST_RESERVATIONS ERROR] Query: %v\n", err)
 		return events.APIGatewayProxyResponse{
 			StatusCode: http.StatusInternalServerError,
-			Body:       fmt.Sprintf(`{"error": "Failed to fetch reservations: %v"}`, err),
+			Body:       `{"error": "Failed to fetch reservations"}`,
 		}, nil
 	}
 	defer cursor.Close(ctx)
 
 	var reservations []Reservation
 	if err = cursor.All(ctx, &reservations); err != nil {
+		fmt.Printf("[LIST_RESERVATIONS ERROR] Decode: %v\n", err)
 		return events.APIGatewayProxyResponse{
 			StatusCode: http.StatusInternalServerError,
-			Body:       fmt.Sprintf(`{"error": "Failed to decode reservations: %v"}`, err),
+			Body:       `{"error": "Failed to decode reservations"}`,
 		}, nil
 	}
 

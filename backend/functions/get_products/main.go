@@ -67,9 +67,10 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 
 	client, err := mongo.Connect(options.Client().ApplyURI(uri))
 	if err != nil {
+		fmt.Printf("[GET_PRODUCTS ERROR] MongoDB connect: %v\n", err)
 		return events.APIGatewayProxyResponse{
 			StatusCode: 500,
-			Body:       fmt.Sprintf(`{"error": "Failed to connect: %v"}`, err),
+			Body:       `{"error": "Failed to connect to database"}`,
 		}, nil
 	}
 	defer client.Disconnect(ctx)
@@ -78,18 +79,20 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 
 	cursor, err := collection.Find(ctx, bson.M{})
 	if err != nil {
+		fmt.Printf("[GET_PRODUCTS ERROR] Query: %v\n", err)
 		return events.APIGatewayProxyResponse{
 			StatusCode: 500,
-			Body:       fmt.Sprintf(`{"error": "Query failed: %v"}`, err),
+			Body:       `{"error": "Query failed"}`,
 		}, nil
 	}
 	defer cursor.Close(ctx)
 
 	var rawProducts []flexibleProduct
 	if err = cursor.All(ctx, &rawProducts); err != nil {
+		fmt.Printf("[GET_PRODUCTS ERROR] Decode: %v\n", err)
 		return events.APIGatewayProxyResponse{
 			StatusCode: 500,
-			Body:       fmt.Sprintf(`{"error": "Decode failed: %v"}`, err),
+			Body:       `{"error": "Decode failed"}`,
 		}, nil
 	}
 

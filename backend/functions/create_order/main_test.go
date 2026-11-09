@@ -236,3 +236,50 @@ func TestFullOrderSimulationAndWompi(t *testing.T) {
 	}
 }
 
+func TestAggregateAndValidateItems_StockAndDuplicates(t *testing.T) {
+	products := []Product{
+		{ID: 1, Name: "Cera Matte", Price: float64(35000), Stock: 3},
+		{ID: 2, Name: "Máquina WMark", Price: float64(150000), Stock: 0},
+	}
+
+	// 1. Pedido válido dentro del stock
+	items, total, err := aggregateAndValidateItems([]PayloadItem{{ID: 1, Qty: 2}}, products)
+	if err != nil {
+		t.Fatalf("Se esperaba pedido válido, obtuve error: %v", err)
+	}
+	if len(items) != 1 || total != 70000 {
+		t.Fatalf("Total o items inesperados: len=%d, total=%v", len(items), total)
+	}
+
+	// 2. Intento de bypass de stock duplicando el mismo ID en el array (2 + 2 = 4 > Stock 3)
+	_, _, err = aggregateAndValidateItems([]PayloadItem{{ID: 1, Qty: 2}, {ID: 1, Qty: 2}}, products)
+	if err == nil {
+		t.Fatalf("Se esperaba error por exceder stock mediante IDs duplicados")
+	}
+
+	// 3. Producto agotado (Stock 0)
+	_, _, err = aggregateAndValidateItems([]PayloadItem{{ID: 2, Qty: 1}}, products)
+	if err == nil {
+		t.Fatalf("Se esperaba error al pedir producto con stock 0")
+	}
+}
+
+func TestValidateOrderPayload_LengthLimits(t *testing.T) {
+	valid := Payload{
+		Customer:       Customer{FirstName: "Juan", LastName: "Perez", Email: "juan@test.com", Phone: "3001234567", City: "Medellín", Address: "Calle 10"},
+		Items:          []PayloadItem{{ID: 1, Qty: 1}},
+		PaymentMethod:  "wompi",
+		ShippingMethod: "express_valle",
+	}
+	if err := validateOrderPayload(valid); err != nil {
+		t.Fatalf("Payload válido rechazado: %v", err)
+	}
+
+	tooLong := valid
+	tooLong.Customer.FirstName = string(make([]byte, 150))
+	if err := validateOrderPayload(tooLong); err == nil {
+		t.Fatalf("Se esperaba error por FirstName excesivamente largo")
+	}
+}
+
+

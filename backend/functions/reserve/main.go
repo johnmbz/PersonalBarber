@@ -13,6 +13,7 @@ import (
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/resend/resend-go/v2"
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
@@ -166,20 +167,18 @@ func buildEmailHTML(res Reservation) string {
 
 func getClientIP(req events.APIGatewayProxyRequest) string {
 	for k, v := range req.Headers {
-		lower := strings.ToLower(k)
-		if lower == "x-nf-client-connection-ip" && v != "" {
-			return v
+		if strings.EqualFold(k, "x-nf-client-connection-ip") && strings.TrimSpace(v) != "" {
+			return strings.TrimSpace(v)
 		}
+	}
+	if strings.TrimSpace(req.RequestContext.Identity.SourceIP) != "" {
+		return strings.TrimSpace(req.RequestContext.Identity.SourceIP)
 	}
 	for k, v := range req.Headers {
-		lower := strings.ToLower(k)
-		if lower == "x-forwarded-for" && v != "" {
+		if strings.EqualFold(k, "x-forwarded-for") && strings.TrimSpace(v) != "" {
 			parts := strings.Split(v, ",")
-			return strings.TrimSpace(parts[0])
+			return strings.TrimSpace(parts[len(parts)-1])
 		}
-	}
-	if req.RequestContext.Identity.SourceIP != "" {
-		return req.RequestContext.Identity.SourceIP
 	}
 	return "desconocida"
 }
@@ -226,9 +225,10 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 
 	client, err := mongo.Connect(options.Client().ApplyURI(uri))
 	if err != nil {
+		fmt.Printf("[RESERVE ERROR] MongoDB connect: %v\n", err)
 		return events.APIGatewayProxyResponse{
 			StatusCode: http.StatusInternalServerError,
-			Body:       fmt.Sprintf(`{"error": "Failed to connect to DB: %v"}`, err),
+			Body:       `{"error": "Failed to connect to DB"}`,
 		}, nil
 	}
 	defer client.Disconnect(ctx)
@@ -236,13 +236,28 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	// Ping a la base de datos para verificar conexión
 	err = client.Ping(ctx, nil)
 	if err != nil {
+		fmt.Printf("[RESERVE ERROR] MongoDB ping: %v\n", err)
 		return events.APIGatewayProxyResponse{
 			StatusCode: http.StatusInternalServerError,
-			Body:       fmt.Sprintf(`{"error": "Failed to ping DB: %v"}`, err),
+			Body:       `{"error": "Failed to ping DB"}`,
 		}, nil
 	}
 
 	collection := client.Database("personalbarber").Collection("reservations")
+
+	// Control anti-spam por IP: máximo 5 reservas en los últimos 15 minutos desde la misma IP
+	if res.ClientIP != "" && res.ClientIP != "desconocida" {
+		recentCount, countErr := collection.CountDocuments(ctx, bson.M{
+			"clientIp":  res.ClientIP,
+			"createdAt": bson.M{"$gte": time.Now().Add(-15 * time.Minute)},
+		})
+		if countErr == nil && recentCount >= 5 {
+			return events.APIGatewayProxyResponse{
+				StatusCode: http.StatusTooManyRequests,
+				Body:       `{"error": "Has realizado demasiadas reservas recientemente. Inténtalo más tarde."}`,
+			}, nil
+		}
+	}
 
 	// Verificar si ya existe una reserva para la misma fecha y hora
 	var existing Reservation
@@ -259,18 +274,20 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 		}, nil
 	} else if err != mongo.ErrNoDocuments {
 		// Si hubo un error que no sea "No se encontró el documento"
+		fmt.Printf("[RESERVE ERROR] Check availability: %v\n", err)
 		return events.APIGatewayProxyResponse{
 			StatusCode: http.StatusInternalServerError,
-			Body:       fmt.Sprintf(`{"error": "Error al verificar disponibilidad: %v"}`, err),
+			Body:       `{"error": "Error al verificar disponibilidad"}`,
 		}, nil
 	}
 
 	// Si no existe, procedemos a insertar
 	_, err = collection.InsertOne(ctx, res)
 	if err != nil {
+		fmt.Printf("[RESERVE ERROR] InsertOne: %v\n", err)
 		return events.APIGatewayProxyResponse{
 			StatusCode: http.StatusInternalServerError,
-			Body:       fmt.Sprintf(`{"error": "Failed to save reservation: %v"}`, err),
+			Body:       `{"error": "Failed to save reservation"}`,
 		}, nil
 	}
 

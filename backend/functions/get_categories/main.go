@@ -29,20 +29,23 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	uri := os.Getenv("MONGODB_URI")
 	client, err := mongo.Connect(options.Client().ApplyURI(uri))
 	if err != nil {
-		return events.APIGatewayProxyResponse{StatusCode: 500, Body: fmt.Sprintf(`{"error": "%v"}`, err)}, nil
+		fmt.Printf("[GET_CATEGORIES ERROR] MongoDB connect: %v\n", err)
+		return events.APIGatewayProxyResponse{StatusCode: 500, Body: `{"error": "Database connection error"}`}, nil
 	}
 	defer client.Disconnect(ctx)
 
 	collection := client.Database("personalbarber").Collection("categories")
 	cursor, err := collection.Find(ctx, bson.M{})
 	if err != nil {
-		return events.APIGatewayProxyResponse{StatusCode: 500, Body: fmt.Sprintf(`{"error": "%v"}`, err)}, nil
+		fmt.Printf("[GET_CATEGORIES ERROR] Query: %v\n", err)
+		return events.APIGatewayProxyResponse{StatusCode: 500, Body: `{"error": "Query failed"}`}, nil
 	}
 	defer cursor.Close(ctx)
 
 	var categories []Category
 	if err := cursor.All(ctx, &categories); err != nil {
-		return events.APIGatewayProxyResponse{StatusCode: 500, Body: fmt.Sprintf(`{"error": "%v"}`, err)}, nil
+		fmt.Printf("[GET_CATEGORIES ERROR] Decode: %v\n", err)
+		return events.APIGatewayProxyResponse{StatusCode: 500, Body: `{"error": "Decode failed"}`}, nil
 	}
 
 	res, _ := json.Marshal(map[string]interface{}{"ok": true, "categories": categories})

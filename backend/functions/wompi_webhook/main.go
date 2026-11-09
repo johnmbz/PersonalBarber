@@ -144,6 +144,16 @@ func verifySignature(payload WebhookPayload, eventsSecret string) bool {
 	return subtle.ConstantTimeCompare([]byte(calculated), []byte(payload.Signature.Checksum)) == 1
 }
 
+// validateTransactionAmount verifica que la moneda sea COP y que el monto pagado en centavos
+// coincida exactamente con el total de la orden almacenada en la base de datos.
+func validateTransactionAmount(order StoredOrder, tx WompiTransaction) bool {
+	if strings.ToUpper(strings.TrimSpace(tx.Currency)) != "COP" {
+		return false
+	}
+	expectedCents := int64(order.Total * 100)
+	return expectedCents > 0 && tx.AmountInCents == expectedCents
+}
+
 // formatAmount formatea un valor numérico a moneda colombiana con separadores de miles
 func formatAmount(val float64, fallbackFormatted string) string {
 	if fallbackFormatted != "" {
@@ -663,6 +673,19 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 
 	switch tx.Status {
 	case "APPROVED":
+		if !validateTransactionAmount(order, tx) {
+			fmt.Printf("[WEBHOOK SECURITY] Discrepancia de monto/moneda en orden %s: esperado=%d centavos COP, recibido=%d %s\n",
+				order.ID, int64(order.Total*100), tx.AmountInCents, tx.Currency)
+			updateFields["status"] = "ERROR"
+			updateFields["errorAt"] = now
+			updateFields["securityAlert"] = "amount_or_currency_mismatch"
+			_, _ = ordersColl.UpdateOne(ctx, bson.M{"id": order.ID}, bson.M{"$set": updateFields})
+			return events.APIGatewayProxyResponse{
+				StatusCode: 200,
+				Headers:    corsHeaders(),
+				Body:       `{"ok": false, "error": "amount_mismatch"}`,
+			}, nil
+		}
 		updateFields["status"] = "APPROVED"
 		updateFields["paidAt"] = now
 		updateFields["paymentConfirmed"] = true
@@ -693,12 +716,18 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 		productsColl := db.Collection("products")
 		for _, item := range order.Items {
 			if item.Qty > 0 {
-				_, err := productsColl.UpdateOne(ctx,
-					bson.M{"id": item.ID},
+				res, err := productsColl.UpdateOne(ctx,
+					bson.M{"id": item.ID, "stock": bson.M{"$gte": item.Qty}},
 					bson.M{"$inc": bson.M{"stock": -item.Qty}},
 				)
 				if err != nil {
 					fmt.Printf("[WEBHOOK WARN] Error descontando stock de producto %v: %v\n", item.ID, err)
+				} else if res.MatchedCount == 0 {
+					// Evitar que el stock quede negativo si el inventario era menor a la cantidad
+					_, _ = productsColl.UpdateOne(ctx,
+						bson.M{"id": item.ID, "stock": bson.M{"$gt": 0}},
+						bson.M{"$set": bson.M{"stock": 0}},
+					)
 				}
 			}
 		}
