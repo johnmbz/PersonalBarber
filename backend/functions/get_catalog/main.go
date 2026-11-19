@@ -150,9 +150,9 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	return events.APIGatewayProxyResponse{
 		StatusCode: http.StatusOK,
 		Headers: map[string]string{
-			"Content-Type":                 "application/json",
-			"Access-Control-Allow-Origin":  "*",
-			"Cache-Control":                "no-cache, no-store, must-revalidate",
+			"Content-Type":                "application/json",
+			"Access-Control-Allow-Origin": "*",
+			"Cache-Control":               "no-cache, must-revalidate",
 		},
 		Body: string(body),
 	}, nil

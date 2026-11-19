@@ -9,6 +9,9 @@
     }"
     class="min-h-screen text-white relative transition-colors duration-500"
   >
+    <!-- Micro-intro de marca (1 vez por sesión, controlada por html[data-pb-intro] sin flash) -->
+    <BrandSplash />
+
     <!-- Navbar global persistente en todas las páginas, excepto checkout y admin -->
     <AppNavbar v-if="showNavbar" />
 

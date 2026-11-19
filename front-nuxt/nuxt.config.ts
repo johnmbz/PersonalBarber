@@ -113,6 +113,13 @@ export default defineNuxtConfig({
       ],
       noscript: [
         { innerHTML: '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,300;0,400;1,300&display=swap">' }
+      ],
+      script: [
+        {
+          // Micro-intro de marca (1 vez por sesión, antes del primer paint para evitar parpadeo).
+          // Se omite automáticamente en /admin, /checkout, prefers-reduced-motion y visitas repetidas.
+          innerHTML: `(function(){try{var p=location.pathname||'/';if(p.indexOf('/admin')===0||p.indexOf('/checkout')===0)return;if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;if(sessionStorage.getItem('pb_intro_seen'))return;sessionStorage.setItem('pb_intro_seen','1');var h=document.documentElement;h.setAttribute('data-pb-intro','active');setTimeout(function(){h.setAttribute('data-pb-intro','leaving');setTimeout(function(){h.removeAttribute('data-pb-intro');},280);},560);}catch(e){}})();`,
+        }
       ]
     }
   },

@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen text-white relative pt-16 font-sans">
-    <!-- Fondo fijo de piedra — consistencia con homepage -->
-    <div class="fixed inset-0 z-0 pointer-events-none">
+    <!-- Fondo fijo de piedra — consistencia con homepage (sin CSS filter costoso en móvil) -->
+    <div class="fixed inset-0 z-0 pointer-events-none bg-barber-black">
       <picture>
         <source media="(max-width: 640px) and (orientation: portrait)" srcset="/bg_vertical_mobile.webp">
         <source media="(orientation: landscape)" srcset="/bg_horizontal.webp">
@@ -9,8 +9,7 @@
           src="/bg_vertical.webp"
           alt=""
           aria-hidden="true"
-          class="w-full h-full object-cover object-top"
-          style="filter: brightness(0.2) saturate(0.7)"
+          class="w-full h-full object-cover object-top opacity-20"
           loading="eager"
         />
       </picture>
@@ -25,8 +24,7 @@
     </Transition>
 
     <div v-if="isLoading && !product" class="relative z-10 flex flex-col items-center justify-center min-h-[70vh]">
-      <div class="animate-spin rounded-full h-12 w-12 border-b-2 dept-border mb-4"></div>
-      <p class="text-[#A1A1AA] font-medium tracking-widest text-xs uppercase">{{ t('tienda.loading') }}</p>
+      <BrandLoader :label="t('tienda.loading')" size="md" />
     </div>
 
     <div v-else-if="product" class="relative z-10 max-w-6xl mx-auto px-4 md:px-8 py-8 pb-36 lg:pb-16 transition-opacity duration-500" :class="{'opacity-40 pointer-events-none': isLoading}">
@@ -48,7 +46,7 @@
           <div class="relative w-full aspect-square sm:aspect-[4/4.5] bg-white rounded-3xl border border-white/10 overflow-hidden group shadow-[0_10px_40px_rgba(0,0,0,0.5)]">
             <div ref="carouselRef" @scroll="handleScroll" class="w-full h-full overflow-x-auto overflow-y-hidden snap-x snap-mandatory scroll-smooth hide-scrollbar flex">
               <div v-for="(img, idx) in (product.images?.length ? product.images : ['/hero_barber.webp'])" :key="idx" class="w-full h-full flex-shrink-0 snap-center bg-white p-3 sm:p-5 flex items-center justify-center">
-                <img :src="optimizeImage(img, 800)" :alt="`${product.name} ${idx + 1}`" class="w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-105" width="800" height="900" :loading="idx === 0 ? 'eager' : 'lazy'" :fetchpriority="idx === 0 ? 'high' : 'auto'" decoding="async" />
+                <img :src="optimizeImage(img, 800)" :alt="`${product.name} ${idx + 1}`" class="w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-105" width="800" height="900" :loading="idx === 0 ? 'eager' : 'lazy'" :fetchpriority="idx === 0 ? 'high' : 'low'" decoding="async" />
               </div>
             </div>
           </div>
@@ -317,7 +315,7 @@
 
     <!-- 5. COMPONENTE MÓVIL EXCLUSIVO (Sticky Bottom Bar) -->
     <Transition name="slide-up">
-      <div v-if="product && !isLoading" class="lg:hidden fixed bottom-0 left-0 w-full z-50 bg-[#161616]/95 backdrop-blur-xl border-t border-[#262626] p-4 pb-safe flex items-center justify-between gap-4 shadow-[0_-10px_30px_rgba(0,0,0,0.8)]">
+      <div v-if="product && !isLoading" class="lg:hidden fixed bottom-0 left-0 w-full z-50 bg-[#161616]/95 border-t border-[#262626] p-4 pb-safe flex items-center justify-between gap-4 shadow-[0_-10px_30px_rgba(0,0,0,0.8)]">
         <div class="flex items-center gap-3 flex-1 min-w-0">
           <div class="w-10 h-10 rounded-lg overflow-hidden bg-[#0D0D0D] border border-[#262626] shrink-0 hidden sm:block">
             <img :src="optimizeImage(product.images?.[0] || product.image, 100)" :alt="product.name" class="w-full h-full object-cover" width="40" height="40" loading="lazy" decoding="async" />
@@ -346,7 +344,7 @@ import { normalizeProductCategory, CANONICAL_CATEGORIES } from '~/utils/taxonomy
 const route = useRoute()
 const router = useRouter()
 const { addToCart, getProductQty, isStockFull } = useCart()
-const { products, categories, isLoading, fetchCatalog } = useCatalog()
+const { products, categories, isLoading, isLoaded, fetchCatalog } = useCatalog()
 const { t, lang } = useLanguage()
 const { setDepartment } = useDepartment()
 
@@ -535,7 +533,7 @@ function handleBuyNow() {
 
 if (import.meta.server) {
   await fetchCatalog()
-} else {
+} else if (!isLoaded.value) {
   fetchCatalog()
 }
 </script>

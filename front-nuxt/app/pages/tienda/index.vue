@@ -65,9 +65,8 @@
       </div>
 
       <!-- Loading -->
-      <div v-if="isLoading" class="flex flex-col items-center justify-center py-24">
-        <div class="animate-spin rounded-full h-12 w-12 border-b-2 dept-border mb-4 transition-colors duration-300"></div>
-        <p class="text-gray-400 font-medium">{{ t('tienda.loading') }}</p>
+      <div v-if="isLoading && products.length === 0" class="flex flex-col items-center justify-center py-24">
+        <BrandLoader :label="t('tienda.loading')" size="md" />
       </div>
 
       <!-- Grid de productos -->
@@ -90,7 +89,6 @@
               width="400"
               height="400"
               :loading="index < 2 ? 'eager' : 'lazy'"
-              :fetchpriority="index < 2 ? 'high' : 'auto'"
               decoding="async"
             />
             <div v-if="product.stock <= 0" class="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">

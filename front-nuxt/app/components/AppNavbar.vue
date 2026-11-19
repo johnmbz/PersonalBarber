@@ -1,8 +1,8 @@
 <template>
   <nav
     ref="navRef"
-    class="fixed top-0 left-0 right-0 z-50 transition-all duration-500"
-    :class="scrolled ? 'bg-barber-black/90 backdrop-blur-xl shadow-[0_4px_30px_rgba(0,0,0,0.5)]' : 'bg-transparent'"
+    class="fixed top-0 left-0 right-0 z-50 transition-colors duration-300"
+    :class="scrolled ? 'bg-barber-black/95 md:bg-barber-black/90 md:backdrop-blur-xl shadow-[0_4px_30px_rgba(0,0,0,0.5)]' : 'bg-transparent'"
   >
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
 
@@ -12,11 +12,10 @@
           <img
             src="/PersonalBarber.svg"
             alt="PersonalBarber"
-            fetchpriority="high"
             width="36"
             height="36"
             decoding="async"
-            class="h-9 w-9 transition-all duration-300 group-hover:scale-110 group-hover:drop-shadow-[0_0_8px_rgba(57,255,20,0.6)]"
+            class="h-9 w-9 transition-transform duration-300 group-hover:scale-110"
           />
         </NuxtLink>
       </div>

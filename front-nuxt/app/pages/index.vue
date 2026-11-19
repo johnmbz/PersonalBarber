@@ -2,7 +2,7 @@
   <div class="min-h-screen text-white relative">
 
     <!-- ─── Fondo fijo global — toda la web navega sobre él ─── -->
-    <div class="fixed inset-0 z-0 pointer-events-none">
+    <div class="fixed inset-0 z-0 pointer-events-none bg-barber-black">
       <picture>
         <source media="(max-width: 640px) and (orientation: portrait)" srcset="/bg_vertical_mobile.webp">
         <source media="(orientation: landscape)" srcset="/bg_horizontal.webp">
@@ -10,8 +10,7 @@
           src="/bg_vertical.webp"
           alt=""
           aria-hidden="true"
-          class="w-full h-full object-cover object-top"
-          style="filter: brightness(0.22) saturate(0.8)"
+          class="w-full h-full object-cover object-top opacity-25"
           fetchpriority="high"
         />
       </picture>
@@ -31,17 +30,18 @@
     <!-- ─── STORE HERO — texto top-left, fondo viene del layer fijo ─── -->
     <div class="relative w-full flex flex-col overflow-hidden">
 
-      <!-- Glow ambiental — cambia con el departamento -->
+      <!-- Glow ambiental — gradiente radial en GPU sin filter: blur() pesado -->
       <div
-        class="fixed top-0 left-0 w-[60vw] h-[60vw] max-w-[500px] rounded-full blur-[160px] pointer-events-none z-[1] transition-all duration-700"
-        style="background-color: var(--dept-color); opacity: 0.05"
+        class="absolute -top-24 -left-24 w-[80vw] h-[80vw] max-w-[640px] max-h-[640px] rounded-full pointer-events-none z-[1] transition-opacity duration-700"
+        style="background: radial-gradient(circle, var(--dept-color) 0%, transparent 68%); opacity: 0.08"
+        aria-hidden="true"
       ></div>
 
       <!-- Contenido hero — alineado arriba izquierda, compacto -->
       <div class="relative z-10 max-w-7xl mx-auto px-6 w-full pt-24 pb-10 sm:pt-28 sm:pb-14 flex flex-col gap-5">
 
         <!-- Badge live — color dinámico -->
-        <div class="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full backdrop-blur-sm dept-badge transition-all duration-500">
+        <div class="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full dept-badge transition-all duration-500">
           <span class="w-1.5 h-1.5 rounded-full animate-pulse dept-bg" style="box-shadow: 0 0 6px var(--dept-color)"></span>
           <span class="text-[9px] sm:text-[10px] font-black tracking-[0.25em] uppercase dept-text">
             <template v-if="activeDepartment === 'women'">{{ t('store.heroBadgeWomen') }}</template>
@@ -58,8 +58,8 @@
           <template v-if="activeDepartment === 'merch'">
             <h1 class="font-black tracking-tighter italic leading-[0.92] text-shadow-premium">
               <span
-                class="dept-text block text-[2.4rem] xs:text-[2.9rem] sm:text-[4.5rem] lg:text-[6rem] xl:text-[7.5rem] transition-all duration-500"
-                style="filter: drop-shadow(0 0 24px var(--dept-glow))"
+                class="dept-text block text-[2.4rem] xs:text-[2.9rem] sm:text-[4.5rem] lg:text-[6rem] xl:text-[7.5rem] transition-colors duration-500"
+                style="text-shadow: 0 0 24px var(--dept-glow)"
               >{{ t('store.heroTitleMerch1') }}</span>
               <span class="text-white block text-[2rem] xs:text-[2.4rem] sm:text-[3.5rem] lg:text-[5rem] xl:text-[6rem] leading-none pt-1 sm:pt-3">
                 {{ t('store.heroTitleMerch2') }}
@@ -70,8 +70,8 @@
           <template v-else-if="activeDepartment === 'women'">
             <h1 class="font-black tracking-tighter italic leading-[0.92] text-shadow-premium">
               <span
-                class="dept-text block text-[2.4rem] xs:text-[2.9rem] sm:text-[4.5rem] lg:text-[6rem] xl:text-[7.5rem] transition-all duration-500"
-                style="filter: drop-shadow(0 0 24px var(--dept-glow))"
+                class="dept-text block text-[2.4rem] xs:text-[2.9rem] sm:text-[4.5rem] lg:text-[6rem] xl:text-[7.5rem] transition-colors duration-500"
+                style="text-shadow: 0 0 24px var(--dept-glow)"
               >{{ t('store.heroTitleWomen1') }}</span>
               <span class="text-white block text-[2rem] xs:text-[2.4rem] sm:text-[3.5rem] lg:text-[5rem] xl:text-[6rem] leading-none pt-1 sm:pt-3">
                 {{ t('store.heroTitleWomen2') }}
@@ -82,8 +82,8 @@
           <template v-else-if="activeDepartment === 'all'">
             <h1 class="font-black tracking-tighter italic leading-[0.92] text-shadow-premium">
               <span
-                class="dept-text block text-[2.8rem] xs:text-[3.2rem] sm:text-[5rem] lg:text-[7rem] xl:text-[8.5rem] transition-all duration-500"
-                style="filter: drop-shadow(0 0 24px var(--dept-glow))"
+                class="dept-text block text-[2.8rem] xs:text-[3.2rem] sm:text-[5rem] lg:text-[7rem] xl:text-[8.5rem] transition-colors duration-500"
+                style="text-shadow: 0 0 24px var(--dept-glow)"
               >{{ t('store.heroTitleAll1') }}</span>
               <span class="text-white block text-[2.2rem] xs:text-[2.7rem] sm:text-[4rem] lg:text-[5.5rem] xl:text-[7rem] leading-none pt-1 sm:pt-3">
                 {{ t('store.heroTitleAll2') }}
@@ -94,8 +94,8 @@
           <template v-else>
             <h1 class="font-black tracking-tighter italic leading-[0.92] text-shadow-premium">
               <span
-                class="dept-text block text-[2.8rem] xs:text-[3.2rem] sm:text-[5rem] lg:text-[7rem] xl:text-[8.5rem] transition-all duration-500"
-                style="filter: drop-shadow(0 0 24px var(--dept-glow))"
+                class="dept-text block text-[2.8rem] xs:text-[3.2rem] sm:text-[5rem] lg:text-[7rem] xl:text-[8.5rem] transition-colors duration-500"
+                style="text-shadow: 0 0 24px var(--dept-glow)"
               >{{ t('store.heroTitle1') }}</span>
               <span class="text-white block text-[2.2rem] xs:text-[2.7rem] sm:text-[4rem] lg:text-[5.5rem] xl:text-[7rem] leading-none pt-1 sm:pt-3">
                 {{ t('store.heroTitle2') }}
@@ -124,8 +124,8 @@
     </div>
 
     <!-- ─── CONTENIDO TIENDA ─── -->
-    <!-- Panel que sube sobre el fondo fijo -->
-    <div class="relative z-10 bg-barber-black/85 backdrop-blur-sm rounded-t-[2rem] w-full pt-8 pb-8">
+    <!-- Panel sólido translúcido sin backdrop-blur en scroll móvil para 60 FPS fluidos -->
+    <div class="relative z-10 bg-barber-black/92 rounded-t-[2rem] w-full pt-8 pb-8">
       <div class="max-w-7xl mx-auto px-4 sm:px-6">
 
       <!-- Selector de Universo — 2 niveles: protagonistas arriba, complementarios abajo -->
@@ -268,19 +268,17 @@
       <!-- Chips de Filtros Activos -->
       <ActiveFilterChips :chips="activeChips" @remove="removeChip" @clear-all="resetAllFilters" />
 
-      <!-- Loading -->
-      <div v-if="isLoading" class="flex flex-col items-center justify-center py-24">
-        <div class="animate-spin rounded-full h-12 w-12 border-b-2 mb-4 transition-all duration-500 dept-border"></div>
-        <p class="text-gray-400 font-medium">{{ t('tienda.loading') }}</p>
+      <!-- Loading de marca (solo cuando aún no hay catálogo en memoria) -->
+      <div v-if="isLoading && products.length === 0" class="flex flex-col items-center justify-center py-24">
+        <BrandLoader :label="t('tienda.loading')" size="md" />
       </div>
 
       <!-- Grid de productos -->
       <TransitionGroup v-else name="products-grid" tag="div"
-        class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-5"
-        :class="{'opacity-40 pointer-events-none': isLoading}">
+        class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-5">
         <div v-for="(product, index) in displayedProducts" :key="product.id"
           :style="isFirstVisit ? { '--i': index } : {}"
-          class="group flex flex-col bg-white/5 border border-white/10 rounded-2xl overflow-hidden transition-premium dept-hover-card product-card">
+          class="group flex flex-col bg-white/5 border border-white/10 rounded-2xl overflow-hidden dept-hover-card product-card">
 
           <!-- Imagen -->
           <div class="aspect-square overflow-hidden bg-white relative cursor-pointer flex items-center justify-center p-3" @click="goToDetail(product)">
@@ -294,10 +292,9 @@
               width="400"
               height="400"
               :loading="index < 2 ? 'eager' : 'lazy'"
-              :fetchpriority="index < 2 ? 'high' : 'auto'"
               decoding="async"
             />
-            <div v-if="product.stock <= 0" class="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
+            <div v-if="product.stock <= 0" class="absolute inset-0 flex items-center justify-center bg-black/55">
               <span class="bg-red-600 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-tighter shadow-lg">{{ t('tienda.soldOut') }}</span>
             </div>
             <div v-else-if="product.stock <= 3" class="absolute top-2 right-2 z-10">
@@ -314,12 +311,12 @@
               </h2>
             </div>
             <div class="flex items-center justify-between mt-4">
-              <span class="font-bold text-sm transition-all duration-500 dept-text">
+              <span class="font-bold text-sm transition-colors duration-500 dept-text">
                 {{ formatPrice(product.price) }}
               </span>
               <button v-if="product.stock > 0" @click.stop="quickAddToCart(product)"
                 :disabled="isStockFull(product)"
-                class="w-8 h-8 rounded-full glass flex items-center justify-center transition-all duration-300 text-sm text-white dept-hover-btn"
+                class="w-8 h-8 rounded-full bg-white/10 border border-white/20 flex items-center justify-center transition-colors duration-300 text-sm text-white dept-hover-btn"
                 :class="isStockFull(product) ? 'opacity-20 cursor-not-allowed' : (justAdded === product.id ? 'dept-bg !text-black' : '')"
                 :aria-label="isStockFull(product) ? t('tienda.maxStock') : t('tienda.addToCart')">
                 <fa-icon :icon="['fas', isStockFull(product) ? 'lock' : (justAdded === product.id ? 'check' : 'plus')]" class="text-[10px]" />
@@ -408,7 +405,7 @@ const router = useRouter()
 const { t } = useLanguage()
 
 const { addToCart, isStockFull } = useCart()
-const { products, categories, isLoading, error: errorMessage, fetchCatalog } = useCatalog()
+const { products, categories, isLoading, isLoaded, error: errorMessage, fetchCatalog, revalidateIfStale } = useCatalog()
 
 const catFilterContainer = ref<HTMLElement | null>(null)
 
@@ -497,7 +494,7 @@ const { activeDepartment, setDepartment } = useDepartment()
 const storeUniverse = ref<'grooming' | 'beauty' | 'boutique' | 'all'>('grooming')
 const drawerOpen = ref(false)
 const justAdded = ref<string | number | null>(null)
-const isFirstVisit = ref(true)
+const isFirstVisit = ref(false)
 
 const sortOptions = SORT_OPTIONS
 
@@ -642,12 +639,21 @@ const generateProductSlug = (id: number | string, name: string) => {
 }
 
 async function fetchData() {
-  await fetchCatalog(true)
-  setTimeout(() => { isFirstVisit.value = false }, 1000)
+  await fetchCatalog(true, { silent: products.value.length > 0 })
+  setTimeout(() => { isFirstVisit.value = false }, 800)
 }
 
 onMounted(async () => {
-  await fetchData()
+  // Si el catálogo ya está en memoria, aparece al instante (sin spinner ni parpadeo)
+  // y solo revalida en segundo plano si pasaron más de 60s.
+  if (isLoaded.value) {
+    isFirstVisit.value = false
+    revalidateIfStale(60_000)
+  } else {
+    await fetchCatalog()
+    setTimeout(() => { isFirstVisit.value = false }, 800)
+  }
+
   if (import.meta.client && (route.query.cat || route.query.brand || route.query.type || route.query.min || route.query.max || route.query.stock)) {
     setTimeout(() => {
       scrollToProductsToolbar()
@@ -694,36 +700,44 @@ function quickAddToCart(product: Parameters<typeof addToCart>[0]) {
 
 if (import.meta.server) {
   await fetchCatalog()
-} else {
+} else if (!isLoaded.value) {
   fetchCatalog()
 }
 </script>
 
 <style scoped>
-/* Transiciones del grid */
+/* Transiciones del grid (compositor GPU, sin will-change permanente en VRAM) */
 .products-grid-move,
 .products-grid-enter-active,
 .products-grid-leave-active {
-  transition: opacity 0.5s ease-out, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-  will-change: transform, opacity;
+  transition: opacity 0.4s ease-out, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.products-grid-enter-active { transition-delay: calc(var(--i, 0) * 0.04s); z-index: 10; }
-.products-grid-enter-from { opacity: 0; transform: translateY(20px) scale(0.95); }
-.products-grid-leave-to { opacity: 0; transform: scale(0.9); }
+@media (prefers-reduced-motion: no-preference) {
+  .products-grid-enter-active { transition-delay: calc(var(--i, 0) * 0.03s); z-index: 10; }
+  .products-grid-enter-from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  .products-grid-leave-to { opacity: 0; transform: scale(0.95); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .products-grid-enter-from,
+  .products-grid-leave-to { opacity: 0; }
+}
 .products-grid-leave-active { position: absolute; width: calc(50% - 1rem); z-index: 0; pointer-events: none; }
 @media (min-width: 768px) { .products-grid-leave-active { width: calc(33.333% - 1.5rem); } }
 @media (min-width: 1024px) { .products-grid-leave-active { width: calc(25% - 2rem); } }
 
-/* Efecto hover premium en tarjetas de producto */
+/* Efecto hover en tarjetas de producto + containment para scroll fluido en móvil */
 .product-card {
-  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
-              box-shadow 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
-              border-color 0.35s ease;
+  contain: layout style;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+              box-shadow 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+              border-color 0.3s ease;
 }
-.product-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45),
-              0 0 0 1px rgba(255, 255, 255, 0.08);
+@media (hover: hover) {
+  .product-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45),
+                0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
 }
 
 </style>

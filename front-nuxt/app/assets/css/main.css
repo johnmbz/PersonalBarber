@@ -160,6 +160,178 @@
 }
 
 /* ─── Global Keyframes & Animations ───────────────────── */
+@property --pb-arc-start {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --pb-arc-end {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --pb-dash-animation {
+  syntax: "*";
+  inherits: false;
+  initial-value: , pb-progress-dash 2.6s ease-in-out infinite;
+}
+
+@keyframes pb-progress-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes pb-progress-dash {
+  from {
+    --pb-arc-start: 0deg;
+    --pb-arc-end: 85deg;
+  }
+  50% {
+    --pb-arc-start: 90deg;
+    --pb-arc-end: 310deg;
+  }
+  to {
+    --pb-arc-start: 360deg;
+    --pb-arc-end: 445deg;
+  }
+}
+
+@keyframes pb-logo-breathe {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.88;
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+}
+
+@keyframes pb-halo-pulse {
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.22;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.42;
+  }
+}
+
+/* Native indeterminate <progress> ring for BrandLoader (reglas separadas por vendor) */
+progress.pb-loader-ring:indeterminate::-webkit-progress-bar {
+  display: none;
+  background: none;
+}
+progress.pb-loader-ring:indeterminate::-webkit-progress-value {
+  display: none;
+  background: none;
+}
+progress.pb-loader-ring:indeterminate::-moz-progress-bar {
+  display: none;
+  background: none;
+}
+progress.pb-loader-ring:indeterminate::slider-fill {
+  display: none;
+  background: none;
+}
+
+progress.pb-loader-ring:indeterminate {
+  --_from: calc(90deg + var(--pb-arc-start, 0deg));
+  --_to: calc(90deg + var(--pb-arc-end, 158deg));
+  --pb-ring-thickness: 2.5px;
+  --pb-spinner-color: var(--dept-color, #39FF14);
+  --pb-track-color: rgba(255, 255, 255, 0.08);
+  --pb-spinner-duration: 1.4s;
+  --_used-spinner-duration: var(--pb-spinner-duration);
+
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  appearance: none;
+  border: 0;
+  background: conic-gradient(
+      from var(--_from),
+      var(--pb-spinner-color) calc(var(--_to) - var(--_from)),
+      transparent 0
+    )
+    var(--pb-track-color);
+
+  @supports (background-clip: border-area) {
+    background-clip: border-area;
+    border: var(--pb-ring-thickness) solid transparent;
+    background-origin: border-box;
+  }
+
+  @supports not (background-clip: border-area) {
+    --clip-boundary: calc(100% - var(--pb-ring-thickness));
+    mask-image: radial-gradient(
+      farthest-side,
+      transparent var(--clip-boundary),
+      #000 var(--clip-boundary)
+    );
+  }
+
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    --pb-spinner-color: CanvasText;
+    --pb-track-color: Canvas;
+  }
+
+  animation:
+    pb-progress-spin var(--_used-spinner-duration) linear infinite
+    var(--pb-dash-animation, );
+
+  @media (prefers-reduced-motion: reduce) {
+    --_used-spinner-duration: 6s;
+    --pb-dash-animation: ;
+    --pb-arc-end: 158deg;
+  }
+}
+
+.pb-loader-logo {
+  transform: none;
+  opacity: 1;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pb-logo-breathe 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+}
+
+.pb-loader-halo {
+  background: radial-gradient(circle, var(--dept-color, #39FF14) 0%, transparent 68%);
+  opacity: 0.25;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pb-halo-pulse 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+}
+
+/* Micro-intro overlay — oculta por defecto (crawlers, visitas repetidas, reduced-motion).
+   Solo visible cuando el script síncrono del <head> marca html[data-pb-intro] antes del primer paint. */
+.pb-splash-overlay {
+  display: none;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.26s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[data-pb-intro="active"] .pb-splash-overlay {
+  display: flex;
+  opacity: 1;
+  transform: scale(1);
+}
+
+html[data-pb-intro="leaving"] .pb-splash-overlay {
+  display: flex;
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
 @keyframes progress-bar {
   0%   { transform: translateX(-100%); }
   50%  { transform: translateX(0); }
@@ -244,22 +416,33 @@
 .animate-progress-bar {
   width: 100%;
   animation: progress-bar 2s infinite linear;
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 8s;
+  }
 }
 
 .animate-fade-in-up {
-  animation: fade-in-up 0.8s ease-out both;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: fade-in-up 0.8s ease-out both;
+  }
 }
 
 .animate-shimmer {
-  animation: shimmer 3s infinite;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: shimmer 3s infinite;
+  }
 }
 
 .animate-shimmer-fast {
-  animation: shimmer-fast 1.5s infinite;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: shimmer-fast 1.5s infinite;
+  }
 }
 
 .fade-in {
-  animation: fadeIn 0.4s ease-in-out;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: fadeIn 0.4s ease-in-out;
+  }
 }
 
 /* ─── Vue Transition Classes (global) ───────────────────── */
@@ -275,21 +458,34 @@
 /* Apple-style Fluid Page Transitions */
 .page-enter-active,
 .page-leave-active {
-  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .page-enter-from {
   opacity: 0;
-  transform: translateY(8px) scale(0.995);
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(8px) scale(0.995);
+  }
 }
 .page-leave-to {
   opacity: 0;
-  transform: translateY(-8px) scale(0.995);
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(-8px) scale(0.995);
+  }
 }
 
-/* Premium Apple transition utilities */
+/* Premium Apple transition utilities (propiedades explícitas, sin transition: all) */
 .transition-premium {
-  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.3s ease,
+              background-color 0.3s ease,
+              color 0.3s ease,
+              box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .transition-premium-fast {
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.2s ease,
+              background-color 0.2s ease,
+              color 0.2s ease;
 }
