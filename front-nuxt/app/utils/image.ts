@@ -49,3 +49,23 @@ export function optimizeSrcSet(url: string | undefined, widths: number[] = [200,
   if (!url || !url.includes('cloudinary.com')) return ''
   return widths.map(w => `${optimizeImage(url, w)} ${w}w`).join(', ')
 }
+
+/**
+ * Detecta si la imagen es una foto de estudio propia a sangre completa
+ * (generada con fondo gris arquitectónico / estudio propio).
+ * Las demás imágenes heredadas (recortes PNG transparentes o fotos viejas con
+ * fondo blanco sólido) se integran con `mix-blend-multiply` sobre el escenario
+ * `.pb-product-stage` para eliminar cuadros blancos y unificar el catálogo.
+ */
+export function isStudioFullBleed(url: string | undefined): boolean {
+  if (!url) return false
+  const clean = url.split('?')[0].split('#')[0].toLowerCase()
+  return (
+    clean.includes('studio_web') ||
+    clean.includes('studio_gris') ||
+    clean.includes('studio_dark') ||
+    clean.includes('studio_volcanico') ||
+    clean.includes('_studio_') ||
+    clean.includes('/studio/')
+  )
+}

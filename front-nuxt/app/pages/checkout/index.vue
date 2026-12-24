@@ -223,8 +223,17 @@
                 <h2 class="text-sm font-bold text-white mb-4 tracking-wide uppercase">Resumen del pedido</h2>
                 <div class="space-y-3 mb-5">
                   <div v-for="item in cartItems" :key="item.id" class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-lg overflow-hidden bg-white/5 flex-shrink-0">
-                      <img :src="optimizeImage(item.images?.[0] || item.image, 100)" :alt="item.name" class="w-full h-full object-cover" width="40" height="40" loading="lazy" decoding="async" />
+                    <div class="relative w-10 h-10 rounded-lg overflow-hidden pb-product-stage border border-white/10 flex-shrink-0 flex items-center justify-center">
+                      <img
+                        :src="optimizeImage(item.images?.[0] || item.image, 100)"
+                        :alt="item.name"
+                        class="w-full h-full"
+                        :class="isStudioFullBleed(item.images?.[0] || item.image) ? 'object-cover' : 'object-contain p-1 pb-legacy-blend'"
+                        width="40"
+                        height="40"
+                        loading="lazy"
+                        decoding="async"
+                      />
                     </div>
                     <div class="flex-1 min-w-0">
                       <p class="text-white text-xs font-semibold leading-tight truncate">{{ item.name }}</p>

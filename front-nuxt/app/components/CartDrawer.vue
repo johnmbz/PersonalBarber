@@ -48,8 +48,18 @@
               :key="item.id"
               class="flex gap-3 bg-white/5 rounded-2xl p-3 border border-white/10"
             >
-              <div class="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-white/5">
-                <img :src="optimizeImage(item.images?.[0] || item.image, 100)" :alt="item.name" class="w-full h-full object-cover" width="64" height="64" loading="lazy" decoding="async" />
+              <div class="relative w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 pb-product-stage border border-white/10 flex items-center justify-center">
+                <img
+                  :src="optimizeImage(item.images?.[0] || item.image, 100)"
+                  :alt="item.name"
+                  class="w-full h-full"
+                  :class="isStudioFullBleed(item.images?.[0] || item.image) ? 'object-cover' : 'object-contain p-1.5 pb-legacy-blend'"
+                  width="64"
+                  height="64"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span class="pb-stage-vignette pointer-events-none absolute inset-0" aria-hidden="true"></span>
               </div>
               <!-- Info -->
               <div class="flex-1 min-w-0">

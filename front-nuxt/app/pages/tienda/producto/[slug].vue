@@ -43,20 +43,49 @@
 
         <!-- Columna IZQUIERDA: Imagen + Miniaturas -->
         <div class="flex flex-col gap-4 md:col-span-6 lg:col-span-6 md:sticky md:top-24">
-          <div class="relative w-full aspect-square sm:aspect-[4/4.5] bg-white rounded-3xl border border-white/10 overflow-hidden group shadow-[0_10px_40px_rgba(0,0,0,0.5)]">
+          <div class="relative w-full aspect-square rounded-3xl border border-white/10 overflow-hidden group pb-product-stage shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)]">
             <div ref="carouselRef" @scroll="handleScroll" class="w-full h-full overflow-x-auto overflow-y-hidden snap-x snap-mandatory scroll-smooth hide-scrollbar flex">
-              <div v-for="(img, idx) in (product.images?.length ? product.images : ['/hero_barber.webp'])" :key="idx" class="w-full h-full flex-shrink-0 snap-center bg-white p-3 sm:p-5 flex items-center justify-center">
-                <img :src="optimizeImage(img, 800)" :alt="`${product.name} ${idx + 1}`" class="w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-105" width="800" height="900" :loading="idx === 0 ? 'eager' : 'lazy'" :fetchpriority="idx === 0 ? 'high' : 'low'" decoding="async" />
+              <div
+                v-for="(img, idx) in (product.images?.length ? product.images : ['/hero_barber.webp'])"
+                :key="idx"
+                class="w-full h-full flex-shrink-0 snap-center flex items-center justify-center overflow-hidden"
+                :class="isStudioFullBleed(img) ? 'p-0' : 'p-6 sm:p-10'"
+              >
+                <img
+                  :src="optimizeImage(img, 800)"
+                  :alt="`${product.name} ${idx + 1}`"
+                  class="w-full h-full transition-transform duration-500 ease-out"
+                  :class="isStudioFullBleed(img)
+                    ? 'object-cover group-hover:scale-[1.03]'
+                    : 'object-contain group-hover:scale-105 pb-legacy-blend'"
+                  width="800"
+                  height="800"
+                  :loading="idx === 0 ? 'eager' : 'lazy'"
+                  :fetchpriority="idx === 0 ? 'high' : 'low'"
+                  decoding="async"
+                />
               </div>
             </div>
+            <!-- Viñeta perimetral de integración con el fondo oscuro -->
+            <div class="pb-stage-vignette pointer-events-none absolute inset-0 rounded-3xl" aria-hidden="true"></div>
           </div>
 
           <!-- Carrusel de Miniaturas -->
-          <div v-if="product.images && product.images.length > 1" class="flex gap-2 overflow-x-auto hide-scrollbar py-1">
+          <div v-if="product.images && product.images.length > 1" class="flex gap-2.5 overflow-x-auto hide-scrollbar py-1">
             <button v-for="(img, idx) in product.images" :key="idx" @click="scrollToImage(idx)"
-              class="relative w-16 h-16 rounded-xl overflow-hidden border-2 transition-all duration-300 shrink-0 bg-white"
-              :class="activeIdx === idx ? 'dept-border dept-glow-sm' : 'border-[#262626] opacity-50 hover:opacity-100 hover:border-gray-500'">
-              <img :src="optimizeImage(img, 150)" :alt="`Thumb ${idx + 1}`" class="w-full h-full object-contain p-1" width="64" height="64" loading="lazy" decoding="async" />
+              class="relative w-16 h-16 rounded-xl overflow-hidden border-2 transition-all duration-300 shrink-0 pb-product-stage"
+              :class="activeIdx === idx ? 'dept-border dept-glow-sm opacity-100 scale-[1.02]' : 'border-white/10 opacity-55 hover:opacity-100 hover:border-white/30'">
+              <img
+                :src="optimizeImage(img, 150)"
+                :alt="`Thumb ${idx + 1}`"
+                class="w-full h-full"
+                :class="isStudioFullBleed(img) ? 'object-cover' : 'object-contain p-1.5 pb-legacy-blend'"
+                width="64"
+                height="64"
+                loading="lazy"
+                decoding="async"
+              />
+              <span class="pb-stage-vignette pointer-events-none absolute inset-0" aria-hidden="true"></span>
             </button>
           </div>
         </div>
@@ -224,9 +253,23 @@
               :to="{ name: 'tienda-producto-slug', params: { slug: generateProductSlug(item.id, item.name) } }"
               class="group flex-shrink-0 w-[200px] sm:w-[220px] bg-[#111] border border-[#1E1E1E] hover:dept-border/30 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_40px_rgba(0,255,0,0.08)]">
               <!-- Imagen -->
-              <div class="w-full aspect-square bg-white overflow-hidden">
-                <img :src="optimizeImage(item.images?.[0] || item.image, 300)" :alt="item.name"
-                  class="w-full h-full object-contain p-3 transition-transform duration-500 group-hover:scale-105" width="300" height="300" loading="lazy" decoding="async" />
+              <div
+                class="relative w-full aspect-square pb-product-stage border-b border-white/10 overflow-hidden flex items-center justify-center"
+                :class="isStudioFullBleed(item.images?.[0] || item.image) ? 'p-0' : 'p-3.5'"
+              >
+                <img
+                  :src="optimizeImage(item.images?.[0] || item.image, 300)"
+                  :alt="item.name"
+                  class="w-full h-full transition-transform duration-500"
+                  :class="isStudioFullBleed(item.images?.[0] || item.image)
+                    ? 'object-cover group-hover:scale-[1.04]'
+                    : 'object-contain group-hover:scale-105 pb-legacy-blend'"
+                  width="300"
+                  height="300"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span class="pb-stage-vignette pointer-events-none absolute inset-0" aria-hidden="true"></span>
               </div>
               <!-- Info -->
               <div class="p-3">
@@ -283,9 +326,23 @@
               :to="{ name: 'tienda-producto-slug', params: { slug: generateProductSlug(item.id, item.name) } }"
               class="group flex-shrink-0 w-[200px] sm:w-[220px] bg-[#111] border border-[#1E1E1E] hover:dept-border/30 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_40px_rgba(0,255,0,0.08)]">
               <!-- Imagen -->
-              <div class="w-full aspect-square bg-white overflow-hidden">
-                <img :src="optimizeImage(item.images?.[0] || item.image, 300)" :alt="item.name"
-                  class="w-full h-full object-contain p-3 transition-transform duration-500 group-hover:scale-105" width="300" height="300" loading="lazy" decoding="async" />
+              <div
+                class="relative w-full aspect-square pb-product-stage border-b border-white/10 overflow-hidden flex items-center justify-center"
+                :class="isStudioFullBleed(item.images?.[0] || item.image) ? 'p-0' : 'p-3.5'"
+              >
+                <img
+                  :src="optimizeImage(item.images?.[0] || item.image, 300)"
+                  :alt="item.name"
+                  class="w-full h-full transition-transform duration-500"
+                  :class="isStudioFullBleed(item.images?.[0] || item.image)
+                    ? 'object-cover group-hover:scale-[1.04]'
+                    : 'object-contain group-hover:scale-105 pb-legacy-blend'"
+                  width="300"
+                  height="300"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span class="pb-stage-vignette pointer-events-none absolute inset-0" aria-hidden="true"></span>
               </div>
               <!-- Info -->
               <div class="p-3">
@@ -317,8 +374,17 @@
     <Transition name="slide-up">
       <div v-if="product && !isLoading" class="lg:hidden fixed bottom-0 left-0 w-full z-50 bg-[#161616]/95 border-t border-[#262626] p-4 pb-safe flex items-center justify-between gap-4 shadow-[0_-10px_30px_rgba(0,0,0,0.8)]">
         <div class="flex items-center gap-3 flex-1 min-w-0">
-          <div class="w-10 h-10 rounded-lg overflow-hidden bg-[#0D0D0D] border border-[#262626] shrink-0 hidden sm:block">
-            <img :src="optimizeImage(product.images?.[0] || product.image, 100)" :alt="product.name" class="w-full h-full object-cover" width="40" height="40" loading="lazy" decoding="async" />
+          <div class="w-10 h-10 rounded-lg overflow-hidden pb-product-stage border border-white/10 shrink-0 hidden sm:flex items-center justify-center">
+            <img
+              :src="optimizeImage(product.images?.[0] || product.image, 100)"
+              :alt="product.name"
+              class="w-full h-full"
+              :class="isStudioFullBleed(product.images?.[0] || product.image) ? 'object-cover' : 'object-contain p-1 pb-legacy-blend'"
+              width="40"
+              height="40"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-[10px] text-[#A1A1AA] font-bold uppercase tracking-widest truncate">{{ product.name }}</p>
@@ -338,7 +404,7 @@ import type { Product } from '~/composables/useCatalog'
 import { useLanguage } from '~/composables/useLanguage'
 import { useDepartment } from '~/composables/useDepartment'
 import { formatPrice } from '~/utils/format'
-import { optimizeImage } from '~/utils/image'
+import { optimizeImage, isStudioFullBleed } from '~/utils/image'
 import { normalizeProductCategory, CANONICAL_CATEGORIES } from '~/utils/taxonomy'
 
 const route = useRoute()

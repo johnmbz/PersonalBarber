@@ -78,19 +78,29 @@
           class="group flex flex-col bg-white/5 border border-white/10 rounded-2xl overflow-hidden transition-premium dept-hover-card">
 
           <!-- Imagen -->
-          <div class="aspect-square overflow-hidden bg-white relative cursor-pointer flex items-center justify-center p-3" @click="goToDetail(product)">
+          <div
+            class="aspect-square overflow-hidden pb-product-stage border-b border-white/10 relative cursor-pointer flex items-center justify-center"
+            :class="isStudioFullBleed(product.images?.[0] || product.image) ? 'p-0' : 'p-3.5'"
+            @click="goToDetail(product)"
+          >
             <img
               :src="optimizeImage(product.images && product.images.length > 0 ? product.images[0] : product.image, 400)"
               :srcset="optimizeSrcSet(product.images && product.images.length > 0 ? product.images[0] : product.image, [160, 320, 400])"
               sizes="(max-width: 640px) calc(50vw - 1.25rem), (max-width: 1024px) calc(33vw - 1.5rem), 220px"
               :alt="product.name"
-              class="w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-105"
-              :class="{'grayscale opacity-50': product.stock <= 0}"
+              class="w-full h-full transition-transform duration-300 ease-out"
+              :class="[
+                isStudioFullBleed(product.images?.[0] || product.image)
+                  ? 'object-cover group-hover:scale-[1.04]'
+                  : 'object-contain group-hover:scale-105 pb-legacy-blend',
+                {'grayscale opacity-50': product.stock <= 0}
+              ]"
               width="400"
               height="400"
               :loading="index < 2 ? 'eager' : 'lazy'"
               decoding="async"
             />
+            <div class="pb-stage-vignette pointer-events-none absolute inset-0" aria-hidden="true"></div>
             <div v-if="product.stock <= 0" class="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
               <span class="bg-red-600 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-tighter shadow-lg">{{ t('tienda.soldOut') }}</span>
             </div>
